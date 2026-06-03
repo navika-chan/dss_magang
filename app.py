@@ -5,10 +5,28 @@ from saw import saw
 
 st.set_page_config(
     page_title="SPK Pemilihan Tempat Magang",
+    page_icon="🎓",
     layout="wide"
 )
 
-st.title("🎓 SPK Pemilihan Tempat Magang (Metode SAW)")
+# =====================================
+# HEADER
+# =====================================
+
+st.title("🎓 Sistem Pendukung Keputusan Pemilihan Tempat Magang")
+
+st.markdown("""
+Aplikasi ini membantu mahasiswa menentukan tempat magang terbaik menggunakan
+metode **Simple Additive Weighting (SAW)** berdasarkan beberapa kriteria penilaian.
+""")
+
+with st.expander("📖 Tentang Metode SAW"):
+    st.write("""
+    SAW (Simple Additive Weighting) merupakan metode pengambilan keputusan
+    multikriteria yang melakukan normalisasi nilai setiap alternatif,
+    kemudian mengalikan dengan bobot masing-masing kriteria untuk
+    menghasilkan ranking terbaik.
+    """)
 
 # =====================================
 # SESSION STATE
@@ -28,10 +46,78 @@ if "data" not in st.session_state:
     )
 
 # =====================================
+# DATA CONTOH
+# =====================================
+
+col_btn1, col_btn2 = st.columns(2)
+
+with col_btn1:
+    if st.button("📌 Muat Data Contoh"):
+
+        st.session_state.data = pd.DataFrame({
+            "Perusahaan": [
+                "PT Telkom Indonesia",
+                "PT Pertamina",
+                "PT Astra International",
+                "Startup XYZ"
+            ],
+            "C1": [5, 5, 4, 3],
+            "C2": [3, 2, 3, 5],
+            "C3": [4, 4, 3, 4],
+            "C4": [5, 5, 5, 3],
+            "C5": [4, 5, 4, 5],
+            "C6": [5, 5, 4, 3]
+        })
+
+        st.success("Data contoh berhasil dimuat")
+
+with col_btn2:
+    if st.button("🗑 Hapus Semua Data"):
+        st.session_state.data = pd.DataFrame(
+            columns=[
+                "Perusahaan",
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5",
+                "C6"
+            ]
+        )
+        st.success("Semua data berhasil dihapus")
+        st.rerun()
+
+# =====================================
+# DASHBOARD
+# =====================================
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric(
+        "Jumlah Perusahaan",
+        len(st.session_state.data)
+    )
+
+with col2:
+    st.metric(
+        "Jumlah Kriteria",
+        6
+    )
+
+with col3:
+    st.metric(
+        "Metode",
+        "SAW"
+    )
+
+st.divider()
+
+# =====================================
 # SIDEBAR BOBOT
 # =====================================
 
-st.sidebar.header("Bobot Kriteria (%)")
+st.sidebar.header("⚖️ Bobot Kriteria (%)")
 
 b1 = st.sidebar.number_input(
     "Kesesuaian Bidang",
@@ -75,11 +161,18 @@ b6 = st.sidebar.number_input(
     value=15
 )
 
+total_bobot = b1 + b2 + b3 + b4 + b5 + b6
+
+if total_bobot == 100:
+    st.sidebar.success(f"Total Bobot = {total_bobot}%")
+else:
+    st.sidebar.warning(f"Total Bobot = {total_bobot}%")
+
 # =====================================
 # FORM TAMBAH DATA
 # =====================================
 
-st.header("Tambah Perusahaan")
+st.header("➕ Tambah Perusahaan")
 
 with st.form("form_tambah"):
 
@@ -141,10 +234,10 @@ if tambah:
         st.success("Data berhasil ditambahkan")
 
 # =====================================
-# TABEL DATA
+# DATA PERUSAHAAN
 # =====================================
 
-st.header("Data Perusahaan")
+st.header("📋 Data Perusahaan")
 
 if len(st.session_state.data) > 0:
 
@@ -153,9 +246,7 @@ if len(st.session_state.data) > 0:
         use_container_width=True
     )
 
-# =====================================
-# HAPUS DATA
-# =====================================
+    st.subheader("🗑 Hapus Data")
 
     perusahaan_hapus = st.selectbox(
         "Pilih Perusahaan yang Akan Dihapus",
@@ -174,11 +265,11 @@ if len(st.session_state.data) > 0:
         st.success("Data berhasil dihapus")
         st.rerun()
 
-# =====================================
-# EDIT DATA
-# =====================================
+    # =====================================
+    # EDIT DATA
+    # =====================================
 
-    st.header("Edit Data")
+    st.subheader("✏️ Edit Data")
 
     perusahaan_edit = st.selectbox(
         "Pilih Perusahaan",
@@ -194,37 +285,37 @@ if len(st.session_state.data) > 0:
     with st.form("edit_form"):
 
         ec1 = st.slider(
-            "C1",
+            "Kesesuaian Bidang",
             1, 5,
             int(row["C1"])
         )
 
         ec2 = st.slider(
-            "C2",
+            "Jarak",
             1, 5,
             int(row["C2"])
         )
 
         ec3 = st.slider(
-            "C3",
+            "Uang Saku",
             1, 5,
             int(row["C3"])
         )
 
         ec4 = st.slider(
-            "C4",
+            "Reputasi",
             1, 5,
             int(row["C4"])
         )
 
         ec5 = st.slider(
-            "C5",
+            "Fasilitas",
             1, 5,
             int(row["C5"])
         )
 
         ec6 = st.slider(
-            "C6",
+            "Peluang Direkrut",
             1, 5,
             int(row["C6"])
         )
@@ -259,11 +350,9 @@ if len(st.session_state.data) > 0:
 
 if len(st.session_state.data) > 1:
 
-    if st.button("Hitung Ranking SAW"):
+    st.divider()
 
-        total_bobot = (
-            b1+b2+b3+b4+b5+b6
-        )
+    if st.button("🏆 Hitung Ranking SAW"):
 
         if total_bobot != 100:
 
@@ -287,21 +376,48 @@ if len(st.session_state.data) > 1:
                 bobot
             )
 
-            st.subheader(
-                "Hasil Ranking"
-            )
+            st.header("🏆 Hasil Ranking")
 
             ranking = hasil[
                 ["Perusahaan", "Skor"]
             ]
+
+            # PODIUM
+            st.subheader("🥇 Podium Ranking")
+
+            medal = ["🥇", "🥈", "🥉"]
+
+            top = ranking.head(3).reset_index()
+
+            for i in range(min(3, len(top))):
+                st.markdown(
+                    f"### {medal[i]} {top.loc[i,'Perusahaan']} — {top.loc[i,'Skor']:.4f}"
+                )
+
+            st.divider()
 
             st.dataframe(
                 ranking,
                 use_container_width=True
             )
 
+            csv = ranking.to_csv(index=False)
+
+            st.download_button(
+                label="⬇ Download Hasil Ranking (CSV)",
+                data=csv,
+                file_name="hasil_ranking.csv",
+                mime="text/csv"
+            )
+
+            st.subheader("📊 Visualisasi Ranking")
+
             st.bar_chart(
                 ranking.set_index(
                     "Perusahaan"
                 )
+            )
+
+            st.caption(
+                "Sistem Pendukung Keputusan Pemilihan Tempat Magang menggunakan metode SAW"
             )
